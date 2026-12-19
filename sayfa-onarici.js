@@ -1,4 +1,7 @@
-/* GITR Onarıcı (Sayfa onarıcı) — TR Genshin Viki için tek giriş noktası (sürüm 1.12.1, 2026-12-19)
+/* GITR Onarıcı (Sayfa onarıcı) — TR Genshin Viki için tek giriş noktası (sürüm 1.13, 2026-12-19)
+ *  1.13: Kod Fandom'dan GitHub'a taşındı (github.com/Khamidova-git/gitr-araclari). Yer imi ve bütün modüller (replik, galeri,
+ *        karakter, modül, sürüm, ana sayfa, malzeme) oradan okunur; Fandom'a kod kaydetmek gerekmez (büyük .js sayfaları
+ *        kayıtta 500/504 veriyordu). Sözlük ve sürüm veri sayfaları vikide kalır.
  *  1.12.1: Gelişim malzemesi bölümü ayrı sayfaya taşındı (Kullanıcı:Khamidova/malzeme-onarici.js); ana dosya 205 KB'a çıkınca
  *          Fandom kaydı 500/504 ile zaman aşımına düşürüyordu. Bölüm gerektiğinde vikiden yüklenir.
  *  1.12: Gelişim malzemesi sayfaları ({{Item Infobox}}, EN envanteri Character Development Items); boş sayfada da kurulur.
@@ -6,13 +9,11 @@
  *  Silah, yadigar, kitap, konaklama, giyinme odası ve dilek sayfalarını kendisi onarır; /Replikler ve /Galeri sayfalarında Replik ve
  *  Galeri onarıcıyı çalıştırır. Hangi onarıcının çalışacağına açık sayfaya bakarak kendisi karar verir.
  *
- * KURULUM
- *  1. Bu dosyanın tamamını vikide  Kullanıcı:Khamidova/sayfa-onarici.js  sayfasına yapıştır.
- *  2. Sözlük ve oyun verisi önbelleği Replik ve Galeri onarıcı ile ortaktır: Kullanıcı:Khamidova/Sözlük.
- *  3. Replik ve Galeri onarıcı vikideki yerlerinde kalır (Kullanıcı:Khamidova/replik-onarici.js, galeri-onarici.js);
- *     bu araç onları oradan yükler. Eski "Replik onarıcı" ve "Galeri onarıcı" yer imleri artık gerekmez.
- *  4. Tarayıcıya şu yer imini ekle (adı: GITR - Onarıcı (sayfa, galeri, replik)):
- *     javascript:fetch('/tr/index.php?title=Kullan%C4%B1c%C4%B1:Khamidova/sayfa-onarici.js&action=raw&_='+Date.now()).then(r=>r.text()).then(t=>(0,eval)(t));void 0
+ * KURULUM (1.13)
+ *  1. Kod GitHub'da durur: github.com/Khamidova-git/gitr-araclari (her modül ayrı dosya). Güncelleme depoya yazılır; vikiye kod kaydedilmez.
+ *  2. Sözlük vikide kalır: Kullanıcı:Khamidova/Sözlük. Önbellek (IndexedDB replikOnarici) bütün modüller için ortaktır.
+ *  3. Yer imi (adı: GITR - Onarıcı (sayfa, galeri, replik)):
+ *     javascript:fetch('https://raw.githubusercontent.com/Khamidova-git/gitr-araclari/main/sayfa-onarici.js?_='+Date.now()).then(r=>r.text()).then(t=>(0,eval)(t));void 0
  *     GITR Araçları eklentisi yer imlerini kendisi okur. Adında "replik" geçtiği için Alt+Shift+R kısayolu da
  *     bu yer imini çalıştırır; artık her sayfa türünde aynı kısayol kullanılabilir.
  *
@@ -140,6 +141,8 @@
 (async function () {
 'use strict';
 var GH = 'https://raw.githubusercontent.com/DimbreathBot/AnimeGameData/master/';
+/* 1.13: onarıcıların kodu GitHub'da (Khamidova-git/gitr-araclari); modüller buradan okunur */
+var KOD = window.GITR_KOD || 'https://raw.githubusercontent.com/Khamidova-git/gitr-araclari/main/';
 var TEST = window.SAYFA_TEST || null;
 var USER = mw.config.get('wgUserName') || 'Khamidova';
 var SOZLUK = 'Kullanıcı:' + USER + '/Sözlük';
@@ -148,7 +151,7 @@ var PAGE = TEST ? TEST.title : (mw.config.get('wgPageName') || '').replace(/_/g,
 if (!TEST && !TA) { alert('GITR Onarıcı: bir sayfanın düzenleme ekranında çalıştır.'); return; }
 
 /* ---------- yönlendirme: /Replikler ve /Galeri sayfaları kendi modüllerine gider ---------- */
-/* Modüller vikide ayrı sayfalarda durur (Kullanıcı:…/replik-onarici.js, …/galeri-onarici.js); her çalıştırmada
+/* Modüller GitHub deposunda ayrı dosyalarda durur (replik-onarici.js, galeri-onarici.js…); her çalıştırmada
    güncel hâlleri okunur, böylece biri güncellendiğinde bu dosyaya dokunmak gerekmez. Önbellek ve Sözlük ortaktır. */
 if (!TEST) {
   try { await mw.loader.using(['jquery.textSelection', 'mediawiki.util']); } catch (e) {}
@@ -161,7 +164,7 @@ if (!TEST) {
           : PAGE.indexOf('/') < 0 && /\{\{\s*Character[ _]Infobox/i.test(BODY0) ? 'karakter-onarici.js' : null;
   if (MOD) {
     try {
-      var mr = await fetch((mw.config.get('wgScript') || '/tr/index.php') + '?title=' + encodeURIComponent('Kullanıcı:' + USER + '/' + MOD) + '&action=raw&_=' + Date.now());
+      var mr = await fetch(KOD + MOD + '?_=' + Date.now());
       if (!mr.ok) throw new Error(MOD + ' okunamadı (' + mr.status + ')');
       (0, eval)(await mr.text());
     } catch (e) { alert('GITR Onarıcı: ' + MOD + ' modülü yüklenemedi.\n' + e.message); }
@@ -182,9 +185,9 @@ function getText() { if (TEST) return TEST.out != null ? TEST.out : TEST.text; t
 function setText(t) { if (TEST) { TEST.out = t; return; } try { $(TA).textSelection('setContents', t); } catch (e) { TA.value = t; } }
 function log(h) { var d = document.createElement('div'); d.innerHTML = h; LOG.appendChild(d); return d; }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-/* aracı vikideki güncel hâliyle yeniden çalıştırır (Saccharose metni kaydedildikten sonra) */
+/* aracı depodaki güncel hâliyle yeniden çalıştırır (Saccharose metni kaydedildikten sonra) */
 function rerun() {
-  var u = (mw.config.get('wgScript') || '/tr/index.php') + '?title=' + encodeURIComponent('Kullanıcı:' + USER + '/sayfa-onarici.js') + '&action=raw&_=' + Date.now();
+  var u = KOD + 'sayfa-onarici.js?_=' + Date.now();
   fetch(u).then(function (r) { return r.text(); }).then(function (t) { (0, eval)(t); });
 }
 
@@ -1366,7 +1369,7 @@ async function dilek() {
 async function loadMod(file) {
   var src = TEST && TEST.mods && TEST.mods[file];
   if (!src) {
-    var r = await fetch((mw.config.get('wgScript') || '/tr/index.php') + '?title=' + encodeURIComponent('Kullanıcı:' + USER + '/' + file) + '&action=raw&_=' + Date.now());
+    var r = await fetch(KOD + file + '?_=' + Date.now());
     if (!r.ok) throw new Error(file + ' okunamadı (' + r.status + ')');
     src = await r.text();
   }

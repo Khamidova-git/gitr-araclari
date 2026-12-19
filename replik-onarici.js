@@ -52,7 +52,7 @@ function log(h) { var d = document.createElement('div'); d.innerHTML = h; LOG.ap
 function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
 /* aracı vikideki güncel hâliyle yeniden çalıştırır (Saccharose metni kaydedildikten sonra) */
 function rerun() {
-  var u = (mw.config.get('wgScript') || '/tr/index.php') + '?title=' + encodeURIComponent('Kullanıcı:' + USER + '/replik-onarici.js') + '&action=raw&_=' + Date.now();
+  var u = (window.GITR_KOD || 'https://raw.githubusercontent.com/Khamidova-git/gitr-araclari/main/') + 'replik-onarici.js?_=' + Date.now();
   fetch(u).then(function (r) { return r.text(); }).then(function (t) { (0, eval)(t); });
 }
 
