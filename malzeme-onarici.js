@@ -1,4 +1,5 @@
-/* GITR Onarıcı — gelişim malzemesi modülü (sürüm 1.12.1, 2026-12-19)
+/* GITR Onarıcı — gelişim malzemesi modülü (sürüm 1.12.2, 2026-12-19)
+ *  1.12.2: "Hedefi belli ama metinde bulunamayan bağlantılar" artık düğmeli: seçimi bağla ya da sözcüğü yazıp bul ve bağla.
  *  Sayfa onarıcı (Kullanıcı:Khamidova/sayfa-onarici.js) {{Item Infobox}} sayfalarında ve boş sayfalarda bu dosyayı vikiden
  *  okuyup çalıştırır; tek başına çalışmaz. Ortak yardımcılar ve önbellek ana dosyadan window.GITR_SO ile gelir.
  *  Ana dosya 1.12'de 205 KB'a çıkınca Fandom kaydı zaman aşımına düşürdü (500/504); bu bölüm bu yüzden ayrı sayfada.
@@ -168,7 +169,7 @@ async function malzeme() {
       if (s.indexOf('[[' + tg) >= 0) continue;
       var cands = [tg, tg.replace(/\s*\([^)]*\)$/, ''), SZL[d.toLowerCase()], tmn(d)].filter(Boolean), hit = null, low = lowTR(s);
       cands.some(function (c) { var lc = lowTR(c), i = -1; while ((i = low.indexOf(lc, i + 1)) >= 0) { if (i > 0 && /[\p{L}\p{N}]/u.test(s.charAt(i - 1))) continue; if (inLink(s, i)) continue; hit = { i: i, n: lc.length }; return true; } return false; });
-      if (!hit) { R.nolink.push(tg + ' (EN: ' + d + ')' + (where ? ' — ' + where : '')); continue; }
+      if (!hit) { R.nolink.push({ tg: tg, d: d, w: where || '' }); continue; }
       var end = hit.i + hit.n + (s.slice(hit.i + hit.n).match(/^[\p{L}]*/u) || [''])[0].length, w = s.slice(hit.i, end);
       s = s.slice(0, hit.i) + (sameFirst(w, tg) ? '[[' + w + ']]' : '[[' + tg + '|' + w + ']]') + s.slice(end);
     }
@@ -453,13 +454,53 @@ async function malzeme() {
   /* --- rapor --- */
   var un = Object.keys(R.unresolved);
   function uq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
-  R.done = uq(R.done); R.eng = uq(R.eng); R.flags = uq(R.flags); R.nolink = uq(R.nolink);
+  R.done = uq(R.done); R.eng = uq(R.eng); R.flags = uq(R.flags); R.nolink = R.nolink.filter(function (x, i, a) { return a.findIndex(function (y) { return y.tg === x.tg && y.w === x.w; }) === i; });
   if (res0 === ORIG) log('<hr><b style="color:#2f8f6f">Sayfa EN ile zaten uyumlu; değişiklik yok.</b>');
   else if (EMPTY) log('<hr><b>Sayfa EN düzenine göre kuruldu.</b>');
   if (R.done.length) log('<hr><b>Yapılanlar</b><br>' + R.done.map(esc).join('<br>'));
   if (R.eng.length) log('<b>İngilizce kalanlar (' + R.eng.length + ')</b> — elle çevrilecek: ' + R.eng.map(esc).join(', '));
   if (un.length) log('<b>TR adı bulunamayan terimler (' + un.length + ')</b> — Sözlük\'e eklenmeli:<br>' + un.map(esc).join('<br>'));
-  if (R.nolink.length) log('<b>Hedefi belli ama metinde bulunamayan bağlantılar (' + R.nolink.length + ')</b> — elle bağla:<br>' + R.nolink.map(esc).join('<br>'));
+  if (R.nolink.length) {
+    /* 1.12.2: elle bağlama. Ya düzenleme kutusunda ifadeyi seçip "Seçimi bağla", ya da sözcüğü kutuya yazıp "Bul ve bağla"
+       (önce ilgili alanda, yoksa tüm sayfada ilk bağlantısız geçiş; sözcüğün ekleri bağlantının içine alınır). */
+    var TA = document.getElementById('wpTextbox1');
+    var linkOf = function (w, tg) { return sameFirst(w, tg) ? '[[' + w + ']]' : '[[' + tg + '|' + w + ']]'; };
+    var inLk = function (t, i) { var a = t.lastIndexOf('[[', i), b = t.lastIndexOf(']]', i); return a > b; };
+    var getSel = function () {
+      try { var v = $(TA).textSelection('getSelection'); if (v) return v; } catch (e) {}
+      return TA && TA.selectionStart != null ? TA.value.slice(TA.selectionStart, TA.selectionEnd) : '';
+    };
+    var findLink = function (word, u) {
+      var t = getText(), lw = lowTR(word), from = 0, to = t.length;
+      if (u.w) { var fm = new RegExp('^\\|\\s*' + u.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*=', 'm').exec(t);
+        if (fm) { from = fm.index; var nx = t.slice(from + 1).search(/\n\s*\||\n\}\}/); to = nx < 0 ? t.length : from + 1 + nx; } }
+      function scan(a, b) { var low = lowTR(t), i = a - 1;
+        while ((i = low.indexOf(lw, i + 1)) >= 0 && i < b) { if (i > 0 && /[\p{L}\p{N}]/u.test(t.charAt(i - 1))) continue; if (inLk(t, i)) continue; return i; } return -1; }
+      var i = scan(from, to); if (i < 0 && (from || to < t.length)) i = scan(0, t.length);
+      if (i < 0) return false;
+      var end = i + word.length + (t.slice(i + word.length).match(/^[\p{L}]*/u) || [''])[0].length;
+      setText(t.slice(0, i) + linkOf(t.slice(i, end), u.tg) + t.slice(end)); return true;
+    };
+    var ub = log('<b>Hedefi belli ama metinde bulunamayan bağlantılar (' + R.nolink.length + ')</b> — düzenleme kutusunda ifadeyi seçip <i>Seçimi bağla</i>\'ya bas, ya da sözcüğü kutuya yazıp <i>Bul ve bağla</i>:');
+    R.nolink.forEach(function (u) {
+      var row = document.createElement('div'); row.style.margin = '4px 0';
+      row.innerHTML = '<b>' + esc(u.tg) + '</b> <span style="color:#777">(EN: ' + esc(u.d) + ')' + (u.w ? ' — ' + esc(u.w) : '') + '</span><br>'
+        + '<button type="button" class="so-sel">Seçimi bağla</button> <input class="so-w" style="width:9em" placeholder="ör. Kurt Kralı"> <button type="button" class="so-find">Bul ve bağla</button>';
+      function done(b) { row.style.opacity = '.5'; row.querySelectorAll('button,input').forEach(function (x) { x.disabled = true; }); b.textContent = 'Bağlandı'; }
+      row.querySelector('.so-sel').onclick = function () {
+        var sel = getSel();
+        if (!sel || /[\[\]\n|]/.test(sel)) { alert('Önce düzenleme kutusunda bağlanacak ifadeyi seç (tek satır, köşeli parantezsiz). Seçim çalışmazsa sözcüğü yanındaki kutuya yaz.'); return; }
+        try { $(TA).textSelection('replaceSelection', linkOf(sel, u.tg)); }
+        catch (e) { var a = TA.selectionStart, b = TA.selectionEnd; setText(TA.value.slice(0, a) + linkOf(sel, u.tg) + TA.value.slice(b)); }
+        done(this);
+      };
+      var inp = row.querySelector('.so-w'), fb = row.querySelector('.so-find');
+      fb.onclick = function () { var w = inp.value.trim(); if (!w) { inp.focus(); return; }
+        if (findLink(w, u)) done(fb); else alert('"' + w + '" metinde bağlantısız olarak bulunamadı.'); };
+      inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); fb.click(); } };
+      ub.appendChild(row);
+    });
+  }
   if (R.moved.length) log('<b>TR\'de olup EN\'de olmayan bölümler</b> — silinmedi: ' + R.moved.map(esc).join(', '));
   if (R.flags.length) log('<b>Notlar</b>:<br>' + R.flags.map(esc).join('<br>'));
   if (!un.length && !R.eng.length) log('<b style="color:#2f8f6f">Sayfada İngilizce kalan bölüm ya da eksik terim yok.</b> Farkı denetledikten sonra {{Geridön}}\'ü kaldırabilirsin.');
