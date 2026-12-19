@@ -1,5 +1,6 @@
-/* GITR Onarıcı — gelişim malzemesi modülü (sürüm 1.12.2, 2026-12-19)
- *  1.12.2: "Hedefi belli ama metinde bulunamayan bağlantılar" artık düğmeli: seçimi bağla ya da sözcüğü yazıp bul ve bağla.
+/* GITR Onarıcı — gelişim malzemesi modülü (sürüm 1.12.3, 2026-12-19)
+ *  1.12.3: "Hedefi belli ama metinde bulunamadı" listesi sayfa onarıcıdaki gibi: konum (alan · satır) bağlantısı + "Seçimi bağla".
+ *          1.12'de modül ayrılırken bu liste düz metin kalmıştı.
  *  Sayfa onarıcı (Kullanıcı:Khamidova/sayfa-onarici.js) {{Item Infobox}} sayfalarında ve boş sayfalarda bu dosyayı vikiden
  *  okuyup çalıştırır; tek başına çalışmaz. Ortak yardımcılar ve önbellek ana dosyadan window.GITR_SO ile gelir.
  *  Ana dosya 1.12'de 205 KB'a çıkınca Fandom kaydı zaman aşımına düşürdü (500/504); bu bölüm bu yüzden ayrı sayfada.
@@ -461,43 +462,38 @@ async function malzeme() {
   if (R.eng.length) log('<b>İngilizce kalanlar (' + R.eng.length + ')</b> — elle çevrilecek: ' + R.eng.map(esc).join(', '));
   if (un.length) log('<b>TR adı bulunamayan terimler (' + un.length + ')</b> — Sözlük\'e eklenmeli:<br>' + un.map(esc).join('<br>'));
   if (R.nolink.length) {
-    /* 1.12.2: elle bağlama. Ya düzenleme kutusunda ifadeyi seçip "Seçimi bağla", ya da sözcüğü kutuya yazıp "Bul ve bağla"
-       (önce ilgili alanda, yoksa tüm sayfada ilk bağlantısız geçiş; sözcüğün ekleri bağlantının içine alınır). */
+    /* 1.12.3: sayfa onarıcıdaki gibi: alan adı ve satır numarası bağlantıdır, tıklayınca o alanın değeri seçilir ve editör oraya
+       kayar; bağlanacak ifadeyi seçip "Seçimi bağla"ya basılır. Konum yalnız infobox alanı (description, effect) olabilir. */
     var TA = document.getElementById('wpTextbox1');
-    var linkOf = function (w, tg) { return sameFirst(w, tg) ? '[[' + w + ']]' : '[[' + tg + '|' + w + ']]'; };
-    var inLk = function (t, i) { var a = t.lastIndexOf('[[', i), b = t.lastIndexOf(']]', i); return a > b; };
-    var getSel = function () {
-      try { var v = $(TA).textSelection('getSelection'); if (v) return v; } catch (e) {}
-      return TA && TA.selectionStart != null ? TA.value.slice(TA.selectionStart, TA.selectionEnd) : '';
+    var reEsc = function (x) { return String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    var locate = function (w) {
+      var txt = getText(), m = new RegExp('^\\|\\s*' + reEsc(w) + '\\s*=[ \\t]?', 'm').exec(txt); if (!m) return null;
+      var st = m.index + m[0].length, en = txt.indexOf('\n', st); if (en < 0) en = txt.length;
+      return { st: st, en: en, line: txt.slice(0, st).split('\n').length };
     };
-    var findLink = function (word, u) {
-      var t = getText(), lw = lowTR(word), from = 0, to = t.length;
-      if (u.w) { var fm = new RegExp('^\\|\\s*' + u.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*=', 'm').exec(t);
-        if (fm) { from = fm.index; var nx = t.slice(from + 1).search(/\n\s*\||\n\}\}/); to = nx < 0 ? t.length : from + 1 + nx; } }
-      function scan(a, b) { var low = lowTR(t), i = a - 1;
-        while ((i = low.indexOf(lw, i + 1)) >= 0 && i < b) { if (i > 0 && /[\p{L}\p{N}]/u.test(t.charAt(i - 1))) continue; if (inLk(t, i)) continue; return i; } return -1; }
-      var i = scan(from, to); if (i < 0 && (from || to < t.length)) i = scan(0, t.length);
-      if (i < 0) return false;
-      var end = i + word.length + (t.slice(i + word.length).match(/^[\p{L}]*/u) || [''])[0].length;
-      setText(t.slice(0, i) + linkOf(t.slice(i, end), u.tg) + t.slice(end)); return true;
+    var goTo = function (w) {
+      var p = locate(w); if (!p) { alert(w + ' alanı bulunamadı.'); return; }
+      try { $(TA).textSelection('setSelection', { start: p.st, end: p.en }); $(TA).textSelection('scrollToCaretPosition'); }
+      catch (e) { if (TA) { TA.focus(); TA.setSelectionRange(p.st, p.en); } }
+      var ed = document.querySelector('.cm-editor') || TA; if (ed) ed.scrollIntoView({ block: 'nearest' });
     };
-    var ub = log('<b>Hedefi belli ama metinde bulunamayan bağlantılar (' + R.nolink.length + ')</b> — düzenleme kutusunda ifadeyi seçip <i>Seçimi bağla</i>\'ya bas, ya da sözcüğü kutuya yazıp <i>Bul ve bağla</i>:');
+    var whereA = function (w) { if (!w) return ''; var p = locate(w); return ' — <a href="#" class="so-go" data-w="' + esc(w) + '" title="Konuma git">' + esc(w) + (p ? ' · satır ' + p.line : '') + '</a>'; };
+    var ub = log('<b>Hedefi belli ama metinde bulunamadı (' + R.nolink.length + ')</b> — konuma tıkla, karşılığını seç, düğmeye bas:');
+    if (!TEST) {
+      ub.addEventListener('mousedown', function (e) { if (e.target.closest('.so-go, .so-lk')) e.preventDefault(); });
+      ub.addEventListener('click', function (e) { var g = e.target.closest('.so-go'); if (g) { e.preventDefault(); goTo(g.getAttribute('data-w')); } });
+    }
     R.nolink.forEach(function (u) {
-      var row = document.createElement('div'); row.style.margin = '4px 0';
-      row.innerHTML = '<b>' + esc(u.tg) + '</b> <span style="color:#777">(EN: ' + esc(u.d) + ')' + (u.w ? ' — ' + esc(u.w) : '') + '</span><br>'
-        + '<button type="button" class="so-sel">Seçimi bağla</button> <input class="so-w" style="width:9em" placeholder="ör. Kurt Kralı"> <button type="button" class="so-find">Bul ve bağla</button>';
-      function done(b) { row.style.opacity = '.5'; row.querySelectorAll('button,input').forEach(function (x) { x.disabled = true; }); b.textContent = 'Bağlandı'; }
-      row.querySelector('.so-sel').onclick = function () {
-        var sel = getSel();
-        if (!sel || /[\[\]\n|]/.test(sel)) { alert('Önce düzenleme kutusunda bağlanacak ifadeyi seç (tek satır, köşeli parantezsiz). Seçim çalışmazsa sözcüğü yanındaki kutuya yaz.'); return; }
-        try { $(TA).textSelection('replaceSelection', linkOf(sel, u.tg)); }
-        catch (e) { var a = TA.selectionStart, b = TA.selectionEnd; setText(TA.value.slice(0, a) + linkOf(sel, u.tg) + TA.value.slice(b)); }
-        done(this);
+      var row = document.createElement('div'); row.style.margin = '2px 0';
+      row.innerHTML = '<button type="button" class="so-lk">Seçimi bağla</button> ' + esc(u.tg) + ' <span style="color:#777">(EN: ' + esc(u.d) + ')</span>' + whereA(u.w);
+      row.querySelector('button').onclick = function () {
+        var sel = ''; try { sel = $(TA).textSelection('getSelection'); } catch (e) { sel = TA.value.slice(TA.selectionStart, TA.selectionEnd); }
+        if (!sel || /[\[\]\n|]/.test(sel)) { alert('Önce düzenleme kutusunda bağlanacak ifadeyi seç (tek satır, köşeli parantezsiz).'); return; }
+        var lk = sameFirst(sel, u.tg) ? '[[' + sel + ']]' : '[[' + u.tg + '|' + sel + ']]';
+        try { $(TA).textSelection('replaceSelection', lk); }
+        catch (e) { var a = TA.selectionStart, b = TA.selectionEnd; setText(TA.value.slice(0, a) + lk + TA.value.slice(b)); }
+        row.style.opacity = '.5'; this.textContent = 'Bağlandı';
       };
-      var inp = row.querySelector('.so-w'), fb = row.querySelector('.so-find');
-      fb.onclick = function () { var w = inp.value.trim(); if (!w) { inp.focus(); return; }
-        if (findLink(w, u)) done(fb); else alert('"' + w + '" metinde bağlantısız olarak bulunamadı.'); };
-      inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); fb.click(); } };
       ub.appendChild(row);
     });
   }
