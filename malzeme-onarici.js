@@ -1,7 +1,7 @@
 /* GITR Onarıcı — gelişim malzemesi modülü (sürüm 1.13, 2026-12-20)
  *  1.13: Yöresel ürünler (EN: type = Local Specialty (Bölge), group = Local Specialties, invCategory = Materials) de onarılır:
  *        infobox değerleri (Mondstadt Yöresel Ürünleri, Yöresel Ürünler, Malzemeler), giriş cümlesi ve kaynak kalıpları (Found in …,
- *        [[Gardening]] with …), {{Material Navbox}}, Bahçıvanlık tarifinin tarla adı, Bahçıvanlık/Galeri/Açıklamalar başlıkları.
+ *        [[Gardening]] with …), {{Material Navbox}}, Bahçıvanlık/Galeri/Açıklamalar başlıkları.
  *  1.12.3: "Hedefi belli ama metinde bulunamadı" listesi sayfa onarıcıdaki gibi: konum (alan · satır) bağlantısı + "Seçimi bağla".
  *          1.12'de modül ayrılırken bu liste düz metin kalmıştı.
  *  Sayfa onarıcı (Kullanıcı:Khamidova/sayfa-onarici.js) {{Item Infobox}} sayfalarında ve boş sayfalarda bu dosyayı vikiden
@@ -247,7 +247,7 @@ async function malzeme() {
     /* 1.13: yöresel ürünler — [[Gardening]] with [[A Path of Value: X|X]] → [[Değer Yolu: X|X]]'ta [[Bahçıvanlık]] */
     if ((m = v.match(/^\[\[Gardening(?:\|[^\]]*)?\]\] with \[\[([^\]|]+)(?:\|([^\]]*))?\]\]\.?$/))) {
       a = lk1(m[1]); if (!a) return null;
-      var gd = target('Gardening') || 'Bahçıvanlık', dp = m[2] ? (target(m[2]) || a.replace(/^[^:]+:\s*/, '')) : a;
+      a = a.replace(/["“”]/g, ''); var gd = target('Gardening') || 'Bahçıvanlık', dp = m[2] ? ((target(m[2]) || '').replace(/["“”]/g, '') || a.replace(/^[^:]+:\s*/, '')) : a;
       return '[[' + a + (dp !== a ? '|' + dp : '') + "]]'" + locSuf(dp) + ' [[' + gd + ']]';
     }
     if ((m = v.match(/^Found (in the wild )?(in|on|near) (.+?)\.?$/))) {
@@ -335,8 +335,7 @@ async function malzeme() {
         var m = l.match(/^(\|\s*)([^=|]+?)(\s*=\s*)(.*)$/);
         if (m && dep === 1) {
           if (m[2] === 'sort') l = m[1] + m[2] + m[3] + m[4].split(';').map(nameTr).join(';');
-          /* 1.13: Bahçıvanlık tarifinde tarla adı (Luxuriant Glebe → Bereketli Toprak); Cooking/Forging gibi şablon anahtarları değişmez */
-          else if (m[2] === 'type' && isEngish(m[4])) { var fd = target('A Path of Value: ' + m[4].trim()); if (fd) l = m[1] + m[2] + m[3] + fd.replace(/^[^:]+:\s*/, ''); }
+          /* type (Cooking, Luxuriant Glebe…) EN kalır: Şablon:Recipe simge dosyasını bu addan kurar (Icon Luxuriant Glebe Small.png) */
           else if (/^[A-Z"']/.test(m[2])) l = m[1] + nameTr(m[2]) + m[3] + m[4];
         }
         dep += (l.match(/\{\{/g) || []).length - (l.match(/\}\}/g) || []).length;
