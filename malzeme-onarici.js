@@ -1,4 +1,7 @@
-/* GITR Onarıcı — gelişim malzemesi modülü (sürüm 1.12.3, 2026-12-19)
+/* GITR Onarıcı — gelişim malzemesi modülü (sürüm 1.13, 2026-12-20)
+ *  1.13: Yöresel ürünler (EN: type = Local Specialty (Bölge), group = Local Specialties, invCategory = Materials) de onarılır:
+ *        infobox değerleri (Mondstadt Yöresel Ürünleri, Yöresel Ürünler, Malzemeler), giriş cümlesi ve kaynak kalıpları (Found in …,
+ *        [[Gardening]] with …), {{Material Navbox}}, Bahçıvanlık tarifinin tarla adı, Bahçıvanlık/Galeri/Açıklamalar başlıkları.
  *  1.12.3: "Hedefi belli ama metinde bulunamadı" listesi sayfa onarıcıdaki gibi: konum (alan · satır) bağlantısı + "Seçimi bağla".
  *          1.12'de modül ayrılırken bu liste düz metin kalmıştı.
  *  Sayfa onarıcı (Kullanıcı:Khamidova/sayfa-onarici.js) {{Item Infobox}} sayfalarında ve boş sayfalarda bu dosyayı vikiden
@@ -27,7 +30,9 @@ var MHEAD = { 'How to Obtain': 'Nasıl elde edilir', 'Drops': 'Düşenler', 'Dro
   'Shop Availability': 'Dükkân', 'Shop': 'Dükkân', 'Shop Usage': 'Dükkân kullanımı', 'Mail': 'Postalar', 'Description': 'Açıklama',
   'Currently Obtainable': 'Mevcut elde edilebilirler', 'Upcoming': 'Gelecek', 'Previously Obtainable': 'Önceki elde edilebilirler',
   'Video Guides': 'Video rehberler', 'Trivia': 'Eğlenceli bilgiler', 'Etymology': 'Etimoloji', 'Notes': 'Notlar', 'Gameplay Notes': 'Oynanış notları',
-  'References': 'Kaynakça', 'Other Languages': 'Diğer diller', 'Change History': 'Güncelleme geçmişi', 'Navigation': 'Gezinti' };
+  'References': 'Kaynakça', 'Other Languages': 'Diğer diller', 'Change History': 'Güncelleme geçmişi', 'Navigation': 'Gezinti',
+  /* 1.13: yöresel ürünler */
+  'Gardening': 'Bahçıvanlık', 'Gallery': 'Galeri', 'Descriptions': 'Açıklamalar', 'Other Usages': 'Diğer kullanımlar' };
 /* TR sayfalarda görülen başlıklar → EN anahtar (eski düzen: Nasıl elde edilir > Düşenler, Kullanım > Üretim …) */
 var MALIAS = { 'Nasıl elde edilir': 'How to Obtain', 'Düşenler': 'Drops', 'Kimlerden düşer': 'Dropped By', 'Nelerden düşer': 'Dropped By', 'Simya': 'Alchemy',
   'Üretim': 'Craft', 'Kullanım': 'Usage', 'Kullanımlar': 'Usage', 'Yükseltme': 'Ascension', 'Yetenek seviyesi yükseltme': 'Talent Leveling',
@@ -37,7 +42,9 @@ var MALIAS = { 'Nasıl elde edilir': 'How to Obtain', 'Düşenler': 'Drops', 'Ki
   'Mevcut elde edilebilirler': 'Currently Obtainable', 'Gelecek': 'Upcoming', 'Önceki elde edilebilirler': 'Previously Obtainable',
   'Video rehberler': 'Video Guides', 'Video anlatımlar': 'Video Guides', 'Eğlenceli bilgiler': 'Trivia', 'Etimoloji': 'Etymology', 'Notlar': 'Notes',
   'Oynanış notları': 'Gameplay Notes', 'Kaynakça': 'References', 'Kaynaklar': 'References', 'Diğer diller': 'Other Languages',
-  'Güncelleme geçmişi': 'Change History', 'Gezinti': 'Navigation' };
+  'Güncelleme geçmişi': 'Change History', 'Gezinti': 'Navigation',
+  'Mağaza': 'Shop Availability', 'Bahçıvanlık': 'Gardening', 'Galeri': 'Gallery', 'Mağaza kullanımı': 'Shop Usage', 'Dükkân kullanımı': 'Shop Usage',
+  'Dükkan kullanımı': 'Shop Usage', 'Açıklamalar': 'Descriptions', 'Diğer kullanımlar': 'Other Usages' };
 /* EN'nin eski ve yeni düzeni aynı bölüme çıkar (Usage > Craft = Craft Usage) */
 var MCANON = { 'Usage>Craft': 'Craft Usage', 'Usage>Ascension': 'Ascension Usage', 'Usage>Talent Leveling': 'Talent Leveling Usage',
   'How to Obtain>Drops': 'Dropped By', 'How to Obtain>Dropped By': 'Dropped By', 'How to Obtain>Alchemy': 'Alchemy', 'How to Obtain>Crafting': 'Alchemy',
@@ -49,7 +56,13 @@ var MVAL = { 'Character Development Items': 'Karakter Gelişimi Eşyaları', 'Ch
   'Character Level-Up Materials': 'Karakter Seviyesi Yükseltme Malzemeleri', 'Character Ascension Materials': 'Karakter Yükseltme Malzemeleri',
   'Character Talent Materials': 'Karakter Yeteneği Malzemeleri', 'Weapon Ascension Materials': 'Silah Yükseltme Malzemeleri', 'Refinement Materials': 'Saflaştırma Malzemeleri',
   'Character EXP Materials': 'Karakter TP Malzemeleri', 'Normal Boss Drops': 'Sıradan Boss Ödülleri', 'Weekly Boss Drops': 'Haftalık Boss Ödülleri',
-  'General Enemy Drops': 'Sıradan Düşman Ödülleri', 'Elite Enemy Drops': 'Seçkin Düşman Ödülleri', 'Ascension Gems': 'Yükseltme Mücevherleri', 'Talent Books': 'Yetenek Kitapları' };
+  'General Enemy Drops': 'Sıradan Düşman Ödülleri', 'Elite Enemy Drops': 'Seçkin Düşman Ödülleri', 'Ascension Gems': 'Yükseltme Mücevherleri', 'Talent Books': 'Yetenek Kitapları',
+  /* 1.13: yöresel ürünler (Şablon:Material Navbox'ın DPL kategorileri "<Bölge> Yöresel Ürünleri") */
+  'Materials': 'Malzemeler', 'Local Specialties': 'Yöresel Ürünler' };
+/* Şablon:Material Navbox'ın TR anahtarları */
+var MNAV2 = { 'Local Specialties': 'Yöresel Ürünler' };
+/* yöresel ürünlerde "X, Bölge" yer adı kalıbı için */
+var REG = ['Mondstadt', 'Liyue', 'Inazuma', 'Sumeru', 'Fontaine', 'Natlan', 'Nod-Krai', 'Snezhnaya'];
 /* Şablon:Development Item Navbox'ın TR anahtarları */
 var MNAV = { 'Character and Weapon Enhancement Materials': 'Karakter ve Silah Geliştirme Malzemeleri', 'Character Level-Up Materials': 'Karakter Seviyesi Yükseltme Malzemeleri',
   'Character Ascension Materials': 'Karakter Yükseltme Malzemeleri', 'Character Talent Materials': 'Karakter Yeteneği Malzemeleri', 'Weapon Materials': 'Silah Malzemeleri' };
@@ -57,7 +70,7 @@ var MNAV = { 'Character and Weapon Enhancement Materials': 'Karakter ve Silah Ge
 var MTP = { 'Character and Weapon Enhancement Material': 'Karakter ve Silah Geliştirme Malzemesi', 'Character Level-Up Material': 'Karakter Seviyesi Yükseltme Malzemesi',
   'Character Ascension Material': 'Karakter Yükseltme Malzemesi', 'Character Talent Material': 'Karakter Yeteneği Malzemesi', 'Talent Level-Up Material': 'Karakter Yeteneği Malzemesi',
   'Weapon Ascension Material': 'Silah Yükseltme Malzemesi', 'Refinement Material': 'Saflaştırma Malzemesi', 'Character EXP Material': 'Karakter TP Malzemesi',
-  'Weapon Enhancement Material': 'Silah Geliştirme Malzemesi' };
+  'Weapon Enhancement Material': 'Silah Geliştirme Malzemesi', 'Local Specialty': 'Yöresel Ürün' };
 var DAY = { Monday: 'Pazartesi', Tuesday: 'Salı', Wednesday: 'Çarşamba', Thursday: 'Perşembe', Friday: 'Cuma', Saturday: 'Cumartesi', Sunday: 'Pazar' };
 /* ayrılma eki: Kanyon → dan, Kulesi → nden, Bodurloplar → dan, Boss → tan (kesme işareti ayrıca) */
 function ablSuf(w) {
@@ -65,14 +78,22 @@ function ablSuf(w) {
   var n = vEnd && /\s/.test(lw) && /[ıiuü]$/.test(lw) ? 'n' : '';
   return n + (!vEnd && /[çfhkpsşt]$/.test(lw) ? 't' : 'd') + (back ? 'an' : 'en');
 }
+/* bulunma eki: Mondstadt → ta, Liyue → de, Yıldızkapan Uçurumu → nda (kesme işareti ayrıca) */
+function locSuf(w) {
+  var lw = lowTR(String(w).trim()), v = (lw.match(/[aeıioöuü](?=[^aeıioöuü]*$)/) || ['e'])[0], back = /[aıou]/.test(v), vEnd = /[aeıioöuü]$/.test(lw);
+  var n = vEnd && /\s/.test(lw) && /[ıiuü]$/.test(lw) ? 'n' : '';
+  return n + (!vEnd && /[çfhkpsşt]$/.test(lw) ? 't' : 'd') + (back ? 'a' : 'e');
+}
+/* iyelik eki (3. tekil): Ürün → Ürünü, Kapı → Kapısı */
+function poss3(w) { var lw = lowTR(w), v = (lw.match(/[aeıioöuü](?=[^aeıioöuü]*$)/) || ['e'])[0], h = { a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }[v]; return w + (/[aeıioöuü]$/.test(lw) ? 's' : '') + h; }
 /* ilgi eki, cins ad (kesmesiz): karakter → in, silah → ın */
 function genC(w) { var lw = lowTR(w), v = (lw.match(/[aeıioöuü](?=[^aeıioöuü]*$)/) || ['e'])[0]; return (/[aeıioöuü]$/.test(lw) ? 'n' : '') + { a: 'ın', ı: 'ın', e: 'in', i: 'in', o: 'un', u: 'un', ö: 'ün', ü: 'ün' }[v]; }
 async function learnMat(force) {
   var d = await iget('sayfaMat');
-  if (d && d.v === 1 && !force && Date.now() - d.t < 864e5) return d;
+  if (d && d.v === 2 && !force && Date.now() - d.t < 864e5) return d;
   var s = log('Vikideki malzeme sayfalarından karşılıklar toplanıyor…');
   var titles = await embedded(TRB, 'Şablon:Item Infobox'), trT = await wikitexts(TRB, titles), pairs = [];
-  for (var k in trT) { var t = trT[k]; if (!/\|\s*invCategory\s*=\s*Karakter Geli/.test(t)) continue; var m = t.match(/\[\[en:([^\]]+)\]\]/) || t.match(/\|\s*engname\s*=\s*([^\n|]+)/); if (m) pairs.push([t, m[1].trim()]); }
+  for (var k in trT) { var t = trT[k]; if (!/\|\s*invCategory\s*=\s*Karakter Geli/.test(t) && !/\|\s*type\s*=\s*[^\n|]*Yöresel Ürün/.test(t)) continue; var m = t.match(/\[\[en:([^\]]+)\]\]/) || t.match(/\|\s*engname\s*=\s*([^\n|]+)/); if (m) pairs.push([t, m[1].trim()]); }
   var enT = await wikitexts(ENB, pairs.map(function (p) { return p[1]; }));
   var prm = {}, src = {}, cap = {};
   function add(o, a, b) { if (a == null || b == null) return; a = a.trim(); b = b.trim(); if (!a || !b || a === b) return; var x = o[a] || (o[a] = {}); x[b] = (x[b] || 0) + 1; }
@@ -91,7 +112,7 @@ async function learnMat(force) {
     var ea = evt(et), eb = evt(p[0]); for (var u in ea) if (eb[u] && /[çğıöşüÇĞİÖŞÜ]/.test(eb[u])) add(cap, ea[u], eb[u]);
   });
   function best(o) { var r = {}; for (var a in o) { var e = Object.keys(o[a]).sort(function (x, y) { return o[a][y] - o[a][x]; }); if (e[0]) r[a] = e[0]; } return r; }
-  d = { t: Date.now(), v: 1, prm: best(prm), src: best(src), cap: best(cap) };
+  d = { t: Date.now(), v: 2, prm: best(prm), src: best(src), cap: best(cap) };
   await iset('sayfaMat', d); s.innerHTML += ' ' + pairs.length + ' sayfa.';
   return d;
 }
@@ -115,8 +136,11 @@ async function malzeme() {
   var enText = ep.revisions[0].slots.main.content, IBE = findTpl(enText, 'Item Infobox');
   if (!IBE) { if (EMPTY) return false; log('<b style="color:#a60">EN sayfada {{Item Infobox}} yok:</b> ' + esc(enTitle)); return true; }
   var PE = params(IBE.t), inv = (pget(PE, 'invCategory') || '').trim();
-  log('EN sayfa: <i>' + esc(enTitle) + '</i> · tür: <b>gelişim malzemesi</b>');
-  if (inv !== 'Character Development Items') { log('<b style="color:#a60">Bu eşya bir gelişim malzemesi değil</b> (EN envanter kategorisi: ' + esc(inv || 'yok') + '). Araç şimdilik yalnız Karakter Gelişimi Eşyaları\'nı onarır.'); return true; }
+  /* 1.13: yöresel ürünler (bazı EN sayfalarında invCategory yok; type/group yeter) */
+  var LS = /^Local Specialty\b/.test((pget(PE, 'type') || '').trim()) || (pget(PE, 'group') || '').trim() === 'Local Specialties';
+  var KIND = LS ? 'yöresel ürün' : 'gelişim malzemesi';
+  log('EN sayfa: <i>' + esc(enTitle) + '</i> · tür: <b>' + KIND + '</b>');
+  if (inv !== 'Character Development Items' && !LS) { log('<b style="color:#a60">Bu eşya bir gelişim malzemesi ya da yöresel ürün değil</b> (EN envanter kategorisi: ' + esc(inv || 'yok') + '). Araç şimdilik yalnız Karakter Gelişimi Eşyaları\'nı ve yöresel ürünleri onarır.'); return true; }
 
   var G = await gameData(false), SZ = await sozlukCase(), SZL = {}, MM = await learnMat(false), k1;
   S.clearTM();
@@ -193,10 +217,43 @@ async function malzeme() {
     return o.length > 1 ? o.slice(0, -1).join(', ') + (/ or /.test(rest) ? ' veya ' : ' ve ') + o[o.length - 1] : o[0];
   }
   function lk1(t) { var tg = target(t); if (!tg) R.unresolved[t] = 1; return tg; }
+  /* 1.13: yer listesi → Türkçe, ek son öğede: [[A]], [[B]] ve [[C]]'de; "[[X]], [[Bölge]]" → [[Bölge]]'deki [[X]]'de.
+     post verilirse ek yerine o eklenir (" yakınlarında"). */
+  function places(s, post) {
+    s = s.trim().replace(/^the /, ''); var parts = [], seps = [], m;
+    for (;;) {
+      m = s.match(/^\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]/); if (!m) return null;
+      parts.push(m[1].trim()); s = s.slice(m[0].length); if (!s) break;
+      m = s.match(/^(, and |, | and )(?:the )?/); if (!m) return null;
+      seps.push(m[1]); s = s.slice(m[0].length);
+    }
+    var tg = parts.map(lk1); if (tg.some(function (x) { return !x; })) return null;
+    function sf(x) { return post != null ? post : "'" + locSuf(x); }
+    if (tg.length === 2 && seps[0] === ', ' && REG.indexOf(parts[1]) >= 0) return '[[' + tg[1] + "]]'" + locSuf(tg[1]) + 'ki [[' + tg[0] + ']]' + sf(tg[0]);
+    var o = tg.map(function (x) { return '[[' + x + ']]'; }), last = o.pop();
+    return (o.length ? o.join(', ') + ' ve ' : '') + last + sf(tg[tg.length - 1]);
+  }
+  /* 1.13: yöresel ürün infobox değerleri öğrenilmiş karşılıklardan önce gelir (eski TR sayfalarda group = Yemek Malzemeleri gibi
+     EN'nin eski değerleri var; öğrenme bunları Local Specialties'e eşleyebilir) */
+  function lsVal(x) {
+    var m = x.match(/^Local Specialty \((.+)\)$/);
+    if (m) return (target(m[1]) || m[1]) + ' Yöresel Ürünleri';
+    return x === 'Local Specialties' || x === 'Materials' ? MVAL[x] : null;
+  }
   /* infobox kaynak alanları: öğrenilmiş karşılık > kalıp */
   function srcTr(v, day) {
     var m, a;
     if (MM.src[v]) return MM.src[v];
+    /* 1.13: yöresel ürünler — [[Gardening]] with [[A Path of Value: X|X]] → [[Değer Yolu: X|X]]'ta [[Bahçıvanlık]] */
+    if ((m = v.match(/^\[\[Gardening(?:\|[^\]]*)?\]\] with \[\[([^\]|]+)(?:\|([^\]]*))?\]\]\.?$/))) {
+      a = lk1(m[1]); if (!a) return null;
+      var gd = target('Gardening') || 'Bahçıvanlık', dp = m[2] ? (target(m[2]) || a.replace(/^[^:]+:\s*/, '')) : a;
+      return '[[' + a + (dp !== a ? '|' + dp : '') + "]]'" + locSuf(dp) + ' [[' + gd + ']]';
+    }
+    if ((m = v.match(/^Found (in the wild )?(in|on|near) (.+?)\.?$/))) {
+      a = places(m[3], m[2] === 'near' ? ' yakınlarında' : null); if (!a) return null;
+      return (m[1] ? 'Doğada ' : '') + a + ' bulunur';
+    }
     if (day && !/[\[\]{}]/.test(v)) { a = target(v); if (!a) R.unresolved[v + ' (alan)'] = 1; return a || v; }
     if ((m = v.match(/^Dropped by (?:an? )?(?:(?:Lv\.|Level) ?(\d+)\+ )?(.+?)(?: \((?:Lv\.|Level) ?(\d+)\+\))?\.?$/))) { a = enemies(m[2]); return a ? ((m[1] || m[3]) ? 'Sv. ' + (m[1] || m[3]) + ' ve üzeri ' : '') + a + ' düşer' : null; }
     if ((m = v.match(/^(?:Lv\.|Level) ?(\d+)\+ \[\[([^\]|]+)(?:\|[^\]]*)?\]\] Rewards?$/))) { a = lk1(m[2]); return a ? 'Sv. ' + m[1] + ' ve üzeri [[' + a + ']] ödülü' : null; }
@@ -223,7 +280,7 @@ async function malzeme() {
   }
   /* giriş cümlesinin yerleşik kalıpları; ekler bağlantının içinde, özel adlarda (zindan, silah) kesmeyle */
   function introM(l) {
-    var m = l.match(/^(?:\{\{Lang\|)?'''.+?'''(?:\}\})?\s+(?:is|are)\s+(?:an?\s+)?(.*)$/); if (!m) return null;
+    var m = l.match(/^(?:\{\{Lang\|)?'''.+?'''(?:\|[^{}]*)?(?:\}\})?\s+(?:is|are)\s+(?:an?\s+)?(.*)$/); if (!m) return null;
     var r = m[1].trim(), nm = "'''" + TRNAME.replace(/'/g, "{{'}}") + "'''", mm, a;
     if ((mm = r.match(/^special refinement material for the (event-exclusive )?weapon (?:\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\.|\{\{LL\|([^|{}]+)\|\.\}\})$/))) {
       a = lk1(mm[2] || mm[3]); if (!a) return null;
@@ -233,6 +290,17 @@ async function malzeme() {
     var tg = target(t0[1]) || MTP[t0[1]] || MTP[t0[1].replace(/s$/, '')]; if (!tg) { R.unresolved[t0[1]] = 1; return null; }
     var T = '[[' + tg + '|' + tg + copula(tg.split(' ').pop()) + ']]';
     r = r.slice(t0[0].length).trim();
+    /* 1.13: yöresel ürünler — "a [[Local Specialty]] (of [[Bölge]])? found (in the wild)? in/on [[X]]." */
+    if (t0[1].trim() === 'Local Specialty') {
+      mm = r.match(/^(?:of \[\[([^\]|]+)(?:\|[^\]]*)?\]\],?\s*)?(.*)$/); var rg = mm[1] ? lk1(mm[1]) : null, tl = mm[2].trim(); if (mm[1] && !rg) return null;
+      var pw = poss3(tg.split(' ').pop()), X = rg ? '[[' + rg + ']] [[' + tg + '|' + tg.replace(/\S+$/, pw) + copula(pw) + ']]' : T;
+      if (!tl || tl === '.') return nm + ' bir ' + X + '.';
+      var fm = tl.match(/^(?:that can be )?found (in the wild )?(?:(all over|in some areas of|in various areas of|in residential areas of) \[\[([^\]|]+)(?:\|[^\]]*)?\]\]|(in|on|near) (.+?))\.$/); if (!fm) return null;
+      var where;
+      if (fm[2]) { a = lk1(fm[3]); if (!a) return null; where = '[[' + a + ']]' + genSuf(a) + ' ' + { 'all over': 'her yerinde', 'in some areas of': 'bazı bölgelerinde', 'in various areas of': 'çeşitli bölgelerinde', 'in residential areas of': 'yerleşim bölgelerinde' }[fm[2]]; }
+      else { where = places(fm[5], fm[4] === 'near' ? ' yakınlarında' : null); if (!where) return null; }
+      return nm + ', ' + (fm[1] ? 'doğada ' : '') + where + ' bulunan bir ' + X + '.';
+    }
     if (r === '.') return nm + ' bir ' + T + '.';
     if ((mm = r.match(/^(?:that is )?dropped by (?:an? )?(?:(?:Lv\.|Level) ?(\d+)\+ )?(.+?)\.$/))) { a = enemies(mm[2]); return a ? nm + ', ' + (mm[1] ? 'Sv. ' + mm[1] + ' ve üzeri ' : '') + a + ' düşen bir ' + T + '.' : null; }
     var DR = '(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)';
@@ -267,6 +335,8 @@ async function malzeme() {
         var m = l.match(/^(\|\s*)([^=|]+?)(\s*=\s*)(.*)$/);
         if (m && dep === 1) {
           if (m[2] === 'sort') l = m[1] + m[2] + m[3] + m[4].split(';').map(nameTr).join(';');
+          /* 1.13: Bahçıvanlık tarifinde tarla adı (Luxuriant Glebe → Bereketli Toprak); Cooking/Forging gibi şablon anahtarları değişmez */
+          else if (m[2] === 'type' && isEngish(m[4])) { var fd = target('A Path of Value: ' + m[4].trim()); if (fd) l = m[1] + m[2] + m[3] + fd.replace(/^[^:]+:\s*/, ''); }
           else if (/^[A-Z"']/.test(m[2])) l = m[1] + nameTr(m[2]) + m[3] + m[4];
         }
         dep += (l.match(/\{\{/g) || []).length - (l.match(/\}\}/g) || []).length;
@@ -297,7 +367,7 @@ async function malzeme() {
     if (k === 'title') { if (t0) ps.push({ k: k, v: tv }); else if (v.trim()) R.done.push('title (EN görünen ad) alınmadı'); return; }
     if (/^(id|displayid)$/.test(k)) { if (t0) v = tv; }
     else if (/^(type|group\d?|invCategory)$/.test(k)) {
-      var x = v.trim(), w = MM.prm[x] || MVAL[x] || null, made = false;
+      var x = v.trim(), w = (LS && lsVal(x)) || MM.prm[x] || MVAL[x] || null, made = false;
       if (!w && x) { w = grpTr(x); made = !!w; }
       if (w) { if (t0 && t0 !== w) R.done.push(k + ': ' + t0 + ' → ' + w); else if (made && t0 !== w) R.flags.push(k + ' kalıpla kuruldu: ' + w + ' (kategori adı; denetle)'); v = w; }
       else if (t0 && !isEngish(t0)) v = tv;
@@ -329,7 +399,7 @@ async function malzeme() {
       if (!v.trim()) { if (t0) v = tv; }
       else if (t0 && t0 !== v.trim()) v = tv; /* elle düzenlenmiş TR değeri ([[Etkinlikler]] gibi Türkçe harfsiz olanlar da) */
       else {
-        var sv = /^\{\{/.test(v.trim()) ? tplArg([v])[0] : srcTr(v.trim(), pget(PE, 'day1'));
+        var sv = /^(?:<!--)?\s*\{\{[^{}]*\}\}\s*(?:-->)?$/.test(v.trim()) ? tplArg([v])[0] : srcTr(v.trim(), pget(PE, 'day1'));
         if (sv) v = sv;
         else if (t0 && !isEngish(t0)) v = tv;
         else { v = linkTr(v); if (/\b(from|the|in|by|of|and|with|purchased?|obtained|dropped|crafted|reward|event)\b/i.test(plain(v)) || isEngish(plain(v).replace(/\[\[[^\]]*\]\]/g, ''))) R.eng.push('Infobox ' + k); }
@@ -405,6 +475,9 @@ async function malzeme() {
       return l.replace(/(\{\{\s*Development[ _]Item[ _]Navbox\s*\|\s*(?:type\s*=\s*)?)([^|{}=]+?)(\s*(?:\||\}\}))/g, function (x, a, n, b) {
         var t = MNAV[n.trim()]; if (!t) { if (isEngish(n) && !/^(state|collapsed)$/.test(n.trim())) R.unresolved[n.trim() + ' (Navbox)'] = 1; return x; }
         return a + t + b;
+      }).replace(/(\{\{\s*Material[ _]Navbox\s*\|\s*(?:type\s*=\s*)?)([^|{}=]+?)(\s*(?:\||\}\}))/g, function (x, a, n, b) {
+        var t = MNAV2[n.trim()]; if (!t) { if (isEngish(n)) R.unresolved[n.trim() + ' (Material Navbox)'] = 1; return x; }
+        return a + t + b;
       });
     });
   }
@@ -450,7 +523,7 @@ async function malzeme() {
   out.push('', '<!--Lang-->'); out.push.apply(out, langs);
   var res0 = out.join('\n').replace(/\n{3,}/g, '\n\n');
   setText(res0);
-  if (!TEST) { var sum = document.getElementById('wpSummary'); if (sum && !sum.value) sum.value = 'Sayfa onarıcı (gelişim malzemesi): EN sayfayla eşitleme, oyun içi metinler'; }
+  if (!TEST) { var sum = document.getElementById('wpSummary'); if (sum && !sum.value) sum.value = 'Sayfa onarıcı (' + KIND + '): EN sayfayla eşitleme, oyun içi metinler'; }
 
   /* --- rapor --- */
   var un = Object.keys(R.unresolved);
