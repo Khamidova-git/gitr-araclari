@@ -78,9 +78,9 @@ function ablSuf(w) {
   var n = vEnd && /\s/.test(lw) && /[ıiuü]$/.test(lw) ? 'n' : '';
   return n + (!vEnd && /[çfhkpsşt]$/.test(lw) ? 't' : 'd') + (back ? 'an' : 'en');
 }
-/* bulunma eki: Mondstadt → ta, Liyue → de, Yıldızkapan Uçurumu → nda (kesme işareti ayrıca) */
+/* bulunma eki: Mondstadt → ta, Liyue → de, Nod-Krai → da ("kray"), Yıldızkapan Uçurumu → nda (kesme işareti ayrıca) */
 function locSuf(w) {
-  var lw = lowTR(String(w).trim()), v = (lw.match(/[aeıioöuü](?=[^aeıioöuü]*$)/) || ['e'])[0], back = /[aıou]/.test(v), vEnd = /[aeıioöuü]$/.test(lw);
+  var lw = lowTR(String(w).trim()), v = /ai$/.test(lw) ? 'a' : (lw.match(/[aeıioöuü](?=[^aeıioöuü]*$)/) || ['e'])[0], back = /[aıou]/.test(v), vEnd = /[aeıioöuü]$/.test(lw);
   var n = vEnd && /\s/.test(lw) && /[ıiuü]$/.test(lw) ? 'n' : '';
   return n + (!vEnd && /[çfhkpsşt]$/.test(lw) ? 't' : 'd') + (back ? 'a' : 'e');
 }
@@ -502,6 +502,10 @@ async function malzeme() {
       if (res === eb && tb.length) R.done.push(th + ': TR\'deki bölüm İngilizce olduğu için EN\'deki güncel hâli alındı');
     }
     res = tplArg(navTr(recipe(res)));
+    /* 1.13: yöresel ürün galerisi: sık altyazılar (Sesilya'daki karşılıklar); {{Description}} arşiv metni İngilizceyse raporlanır */
+    if (s.t === 'Gallery') res = res.map(function (l) { var g = l.match(/^([^|<>]+\.(?:png|jpe?g|gif|webp))\|\s*In the wild\s*$/i); return g ? g[1] + '|Doğada' : l; });
+    if (res.some(function (l) { var d = l.match(/\{\{\s*Description\s*\|([^|}]*)/); return d && isEngish(plain(d[1])); })) R.eng.push(th + ' ({{Description}} arşiv metni)');
+    if (s.t === 'Gallery' && res.some(function (l) { var g = l.match(/^[^|<>]+\.(?:png|jpe?g|gif|webp)\|(.+)$/i); return g && isEngish(plain(g[1])); })) R.eng.push('Galeri altyazıları');
     if (res.length && engLine(noTpl(res.join('\n'))) && !/^(Other Languages|Change History|Navigation|References)$/.test(s.t)) R.eng.push(th);
     var eq = new Array(s.lv + 1).join('=');
     out.push(eq + th + eq); out.push.apply(out, res); if (res.length) out.push('');
