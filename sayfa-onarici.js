@@ -1,4 +1,6 @@
-/* GITR Onarıcı (Sayfa onarıcı) — TR Genshin Viki için tek giriş noktası (sürüm 1.13, 2026-12-19)
+/* GITR Onarıcı (Sayfa onarıcı) — TR Genshin Viki için tek giriş noktası (sürüm 1.14, 2026-12-20)
+ *  1.14: Yöresel ürünler (Local Specialties) da malzeme modülüyle onarılır; eşya verisine bu ürünler eklendi (önbellek v4, bir kez
+ *        yeniden hazırlanır).
  *  1.13: Kod Fandom'dan GitHub'a taşındı (github.com/Khamidova-git/gitr-araclari). Yer imi ve bütün modüller (replik, galeri,
  *        karakter, modül, sürüm, ana sayfa, malzeme) oradan okunur; Fandom'a kod kaydetmek gerekmez (büyük .js sayfaları
  *        kayıtta 500/504 veriyordu). Sözlük ve sürüm veri sayfaları vikide kalır.
@@ -120,7 +122,8 @@
  *  - Ana sayfa: Wish Series Infobox type (Karakter Etkinliği Dilekleri, Nostaljik Dilekler); TR adlı görsel dosyası yoksa
  *    image = EN ad.png; EN'deki Eğlenceli bilgiler ve Güncelleme geçmişi eklenir (İngilizce bölüm raporlanır).
  *
- * NE YAPAR (gelişim malzemesi, 1.12)
+ * NE YAPAR (gelişim malzemesi, 1.12; yöresel ürün, 1.14)
+ *  - Yöresel ürünler (EN'de type = Local Specialty (Bölge), group = Local Specialties, invCategory = Materials) aynı akışla; bkz. malzeme-onarici.js.
  *  - {{Item Infobox}} sayfalarını (EN'de envanter kategorisi Character Development Items olanları) EN düzenine göre kurar; boş sayfada
  *    da çalışır. EN sayfa: engname > [[en:]] > dil bağlantısı > TR sayfa eşlemesi > oyundaki TR ad > aynı ad.
  *  - Infobox: engname id'nin ardında; title (EN'deki &shy;'li görünen ad) alınmaz; type/group/group2/invCategory vikideki TR malzeme
@@ -268,7 +271,7 @@ async function gameData(force) {
 /* Sayfa onarıcının kendi oyun verisi: silah adları, açıklamaları, pasifleri ve hikâye dosyaları */
 async function itemData(force) {
   var d = await iget('sayfaGame');
-  if (d && d.v === 3 && !force && !stale(d, 14)) return d;
+  if (d && d.v === 4 && !force && !stale(d, 14)) return d;
   var s = log('Eşya verisi hazırlanıyor (yeni sürümde bir kez)…');
   var W = await jget('ExcelBinOutput/WeaponExcelConfigData.json'), AF = await jget('ExcelBinOutput/EquipAffixExcelConfigData.json');
   var DOC = await jget('ExcelBinOutput/DocumentExcelConfigData.json'), LOC = await jget('ExcelBinOutput/LocalizationExcelConfigData.json');
@@ -287,9 +290,10 @@ async function itemData(force) {
   Object.keys(rq).forEach(function (k) { var x = rq[k]; nd(x.nameTextMapHash, x.descTextMapHash); if (rs[x.setId] && SLOT[x.equipType]) rs[x.setId].pcs[SLOT[x.equipType]] = x.nameTextMapHash; });
   /* kitaplar: belge türü Book olan tüm eşyalar; derlemeler BookSuit + BooksCodex sırasıyla */
   var bk = {}; MAT.forEach(function (x) { var dc = doc[x.id]; if (!dc || dc.documentType !== 'Book' || !x.nameTextMapHash) return; bk[x.id] = { name: x.nameTextMapHash, desc: x.descTextMapHash, read: paths(x.id), suit: x.setID || 0 }; nd(x.nameTextMapHash, x.descTextMapHash); });
-  /* 1.12: gelişim malzemeleri (yetenek kitapları, mücevherler, boss ve düşman ödülleri, TP ve saflaştırma malzemeleri) */
+  /* 1.12: gelişim malzemeleri (yetenek kitapları, mücevherler, boss ve düşman ödülleri, TP ve saflaştırma malzemeleri);
+     1.14: yöresel ürünler (MATERIAL_EXCHANGE, id 100000–101999; aynı aralıktaki yemek malzemeleri ve cevherler de gelir, zararsız) */
   var MT = { MATERIAL_AVATAR_MATERIAL: 1, MATERIAL_EXP_FRUIT: 1, MATERIAL_WEAPON_EXP_STONE: 1, MATERIAL_RARE_GROWTH_MATERIAL: 1 };
-  var mt = {}; MAT.forEach(function (x) { var i = x.id; if (!x.nameTextMapHash || !(MT[x.materialType] || (i >= 104000 && i < 105000) || (i >= 112000 && i < 115000) || (i >= 200100 && i < 200200))) return; mt[i] = { name: x.nameTextMapHash, desc: x.descTextMapHash }; nd(x.nameTextMapHash, x.descTextMapHash); });
+  var mt = {}; MAT.forEach(function (x) { var i = x.id; if (!x.nameTextMapHash || !(MT[x.materialType] || (i >= 104000 && i < 105000) || (i >= 112000 && i < 115000) || (i >= 200100 && i < 200200) || (x.materialType === 'MATERIAL_EXCHANGE' && i >= 100000 && i < 102000))) return; mt[i] = { name: x.nameTextMapHash, desc: x.descTextMapHash }; nd(x.nameTextMapHash, x.descTextMapHash); });
   var cx = {}; BCX.forEach(function (c) { cx[c.materialId] = c.sortOrder; });
   var bs = {}; BSU.forEach(function (x) { bs[x.id] = { name: x.suitNameTextMapHash, vols: [] }; nd(x.suitNameTextMapHash); });
   Object.keys(bk).forEach(function (id) { var b = bk[id]; if (cx[id] != null && bs[b.suit]) bs[b.suit].vols.push(+id); });
@@ -324,7 +328,7 @@ async function itemData(force) {
   var books = {}; Object.keys(bk).forEach(function (id) { var x = bk[id]; if (!E(x.name)) return; var k = low(x.name); if (!books[k] || x.read.length) books[k] = { tr: T(x.name), descTr: T(x.desc), read: x.read }; });
   var suits = {}; Object.keys(bs).forEach(function (k) { var x = bs[k]; if (!E(x.name) || !x.vols.length) return; suits[low(x.name)] = { tr: T(x.name), vols: x.vols.map(function (id) { var b = bk[id]; return { tr: T(b.name), descTr: T(b.desc), read: b.read }; }) }; });
   var mats = {}; Object.keys(mt).forEach(function (id) { var x = mt[id]; if (!E(x.name)) return; mats[id] = { en: E(x.name), tr: T(x.name), descTr: T(x.desc), descEn: E(x.desc) }; });
-  d = { t: Date.now(), sha: V && V.sha, v: 3, w: out, r: r, rs: sets, bk: books, bs: suits, mat: mats };
+  d = { t: Date.now(), sha: V && V.sha, v: 4, w: out, r: r, rs: sets, bk: books, bs: suits, mat: mats };
   await iset('sayfaGame', d); s.innerHTML += ' tamam.';
   return d;
 }
@@ -1426,7 +1430,7 @@ try {
   if (!KIND && /\{\{\s*Wish(?:[ _]Series[ _]Infobox)?\s*(?=[|}\n])/i.test(enText)) { await dilek(); return; }
   if (!KIND && /\{\{\s*Item[ _]Infobox\s*(?=[|}\n])/i.test(enText)) { await malzeme(); return; }
   log('EN sayfa: <i>' + esc(enTitle) + '</i> · tür: <b>' + (KNAME[KIND] || 'bilinmiyor') + '</b>');
-  if (!KIND) { log('<b style="color:#a60">Sayfa türü tanınmadı.</b> Araç silah, yadigar (set ve parça), kitap (derleme ve tekil), konaklama, giyinme odası, dilek ve gelişim malzemesi sayfalarını onarır.'); return; }
+  if (!KIND) { log('<b style="color:#a60">Sayfa türü tanınmadı.</b> Araç silah, yadigar (set ve parça), kitap (derleme ve tekil), konaklama, giyinme odası, dilek, gelişim malzemesi ve yöresel ürün sayfalarını onarır.'); return; }
 
   var G = await gameData(false), ID = await itemData(false), M = await en2trMap(false), GL = await glossary(), MEM = await learnMem(false);
   TMC = {}; /* ayrıştırılmış TextMap'leri bellekten bırak */
