@@ -128,6 +128,8 @@ async function malzeme() {
   if (!enTitle && !EMPTY) { var ll = await api(TRB, { action: 'query', prop: 'langlinks', lllang: 'en', titles: PAGE }); var lp = ll.query && ll.query.pages && ll.query.pages[0]; enTitle = lp && lp.langlinks ? lp.langlinks[0].title : ''; }
   if (!enTitle) { for (var k0 in M) if (M[k0] === PAGE) { enTitle = k0; break; } }
   if (!enTitle && TI[lowTR(PAGE)]) enTitle = ID.mat[TI[lowTR(PAGE)]].en;
+  /* 1.13: depoda olmayan yeni eşyalar (7.x yöresel ürünleri) için Sözlük'teki karşılık */
+  if (!enTitle) { var SZ0 = await sozlukCase(); for (var k2 in SZ0) if (SZ0[k2] === PAGE) { enTitle = k2; break; } }
   if (!enTitle) enTitle = PAGE;
   var er = await api(ENB, { action: 'query', prop: 'revisions|langlinks', lllimit: '50', rvprop: 'content', rvslots: 'main', titles: enTitle, redirects: '1' });
   var ep = er.query.pages[0];
@@ -238,7 +240,8 @@ async function malzeme() {
   function lsVal(x) {
     var m = x.match(/^Local Specialty \((.+)\)$/);
     if (m) return (target(m[1]) || m[1]) + ' Yöresel Ürünleri';
-    return x === 'Local Specialties' || x === 'Materials' ? MVAL[x] : null;
+    /* group2 = Cooking Ingredients: TR sayfalarda "Yemek Malzemeleri" kullanılmış */
+    return x === 'Local Specialties' || x === 'Materials' ? MVAL[x] : x === 'Cooking Ingredients' ? 'Yemek Malzemeleri' : null;
   }
   /* infobox kaynak alanları: öğrenilmiş karşılık > kalıp */
   function srcTr(v, day) {
