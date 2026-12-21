@@ -1,6 +1,7 @@
-/* GITR Onarıcı — Sürüm modülü (surum-onarici.js, sürüm 1.2.1, 2026-12-10)
+/* GITR Onarıcı — Sürüm modülü (surum-onarici.js, sürüm 1.2.2, 2026-12-21)
+ *  1.2.2: description satırı bilgi kutusunun kapanışıyla (}}) aynı satırdaysa kapanış korunur (4.6'da şablon açık kalıyordu).
  *  Sürüm/X sayfalarını EN vikideki Version/X sayfasından, Sayfa Kılavuzları'ndaki "Sürüm sayfaları" düzenine göre kurar.
- *  Sayfa onarıcı adı "Sürüm/" ile başlayan sayfalarda modülü vikiden yükler (Kullanıcı:Khamidova/surum-onarici.js).
+ *  Sayfa onarıcı adı "Sürüm/" ile başlayan sayfalarda modülü bu depodan yükler (Khamidova-git/gitr-araclari).
  *
  * NE YAPAR
  *  - {{Version}} bilgi kutusu: title Türkçe (Sözlük > Sürüm navkutusu), ardından engname (EN sürüm adı), bağlantı etiketleri Türkçe; 3.3 ve sonrası için
@@ -524,6 +525,11 @@ try {
   var ibE = findTpl(en, 'Version'), ibT = findTpl(text, 'Version');
   var trDesc = ibT ? (ibT.t.match(/\|\s*description\s*=([^\n]*)/) || [])[1] : null;
   /* 1.2: EN açıklamadaki her <br> parçası resmî Türkçesiyle (parça sayısı tutmazsa Türkçe parçalar <br> ile) */
+  /* 1.2.2: satır sonundaki dengesiz }} (açıklama ile şablon kapanışı aynı satırda) açıklamadan ayrılır */
+  function closeOff(s) {
+    var o = (s.match(/\{\{/g) || []).length, c = (s.match(/\}\}/g) || []).length, m = c > o && s.match(/^([\s\S]*?)(\s*\}\}\s*)$/);
+    return m ? [m[1], m[2]] : [s, ''];
+  }
   function descTr(v) {
     var parts = v.split(/(<br\s*\/?>)/i), texts = parts.filter(function (p, i) { return i % 2 === 0 && p.trim(); });
     if (texts.length === VD.tr.length) { var k = 0; return parts.map(function (p, i) { return i % 2 === 0 && p.trim() ? p.replace(p.trim(), function () { return VD.tr[k++]; }) : p; }).join(''); }
@@ -549,9 +555,10 @@ try {
         }
         return '[' + nu + ' ' + lt + ']';
       });
-    }).replace(/^(\|\s*description\s*=)(.*)$/m, function (x, k, v) {
-      if (trDesc && trDesc.trim() && !isEng(trDesc)) { R.kept.push('Bilgi kutusu: Türkçe fragman açıklaması'); return k + trDesc; }
-      if (v.trim() && VD && VD.tr && VD.tr.length) { R.done.push('Bilgi kutusu: fragman açıklaması resmî Türkçe (resmî site duyurusu ' + VD.kaynak + ').'); return k + descTr(v); }
+    }).replace(/^(\|\s*description\s*=)(.*)$/m, function (x, k, v0) {
+      var sv = closeOff(v0), v = sv[0], close = sv[1], td = trDesc != null ? closeOff(trDesc)[0] : null;
+      if (td && td.trim() && !isEng(td)) { R.kept.push('Bilgi kutusu: Türkçe fragman açıklaması'); return k + td + close; }
+      if (v.trim() && VD && VD.tr && VD.tr.length) { R.done.push('Bilgi kutusu: fragman açıklaması resmî Türkçe (resmî site duyurusu ' + VD.kaynak + ').'); return k + descTr(v) + close; }
       if (v.trim()) R.claude.push('Bilgi kutusu description: ' + v.trim().slice(0, 120) + '…');
       return x;
     });
