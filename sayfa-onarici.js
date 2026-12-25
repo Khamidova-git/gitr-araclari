@@ -1,4 +1,5 @@
-/* GITR Onarıcı (Sayfa onarıcı) — TR Genshin Viki için tek giriş noktası (sürüm 1.14, 2026-12-20)
+/* GITR Onarıcı (Sayfa onarıcı) — TR Genshin Viki için tek giriş noktası (sürüm 1.14.1, 2026-12-25)
+ *  1.14.1: İngilizce kalmış TR değerdeki bağlantılar ([[X|us]]) yeni Türkçe metne taşınmaz; taşınan bağlantıda ek, bağlantı metnine katılır.
  *  1.14: Yöresel ürünler (Local Specialties) da malzeme modülüyle onarılır; eşya verisine bu ürünler eklendi (önbellek v4, bir kez
  *        yeniden hazırlanır).
  *  1.13: Kod Fandom'dan GitHub'a taşındı (github.com/Khamidova-git/gitr-araclari). Yer imi ve bütün modüller (replik, galeri,
@@ -1646,12 +1647,15 @@ try {
     if (unlink(tv) === unlink(nv)) return tv;
     var cm = tv.match(/<!--[\s\S]*?(-->|$)/g); /* TR'deki açıklama notları yeni metnin sonunda korunur */
     if (cm) cm.forEach(function (c) { if (nv.indexOf(c) < 0) nv += c; });
+    if (isEng(tv.replace(/^\s*\{\{Description\|([\s\S]*)\}\}\s*$/i, '$1'))) return nv; /* 1.14.1 */
     var re = /\[\[([^\]|]+)\|([^\]]+)\]\]|\[\[([^\]|]+)\]\]/g, m;
     while ((m = re.exec(tv))) {
       var tg = m[1] || m[3], d = m[2] || m[3];
       if (nv.indexOf('[[' + tg) >= 0) continue;
       var b = findTerm(nv, [d]); if (!b || nv.substr(b.i, b.n) !== d) continue;
-      nv = nv.slice(0, b.i) + (d === tg ? '[[' + tg + ']]' : '[[' + tg + '|' + d + ']]') + nv.slice(b.i + b.n);
+      var sx = nv.slice(b.i + b.n).match(/^\p{L}*/u)[0]; if (sx && d.length < 4) continue;
+      d += sx;
+      nv = nv.slice(0, b.i) + (d === tg ? '[[' + tg + ']]' : '[[' + tg + '|' + d + ']]') + nv.slice(b.i + d.length);
     }
     return nv;
   }

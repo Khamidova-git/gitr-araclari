@@ -1,4 +1,7 @@
-/* GITR Onarıcı — gelişim malzemesi modülü (sürüm 1.13, 2026-12-20)
+/* GITR Onarıcı — gelişim malzemesi modülü (sürüm 1.13.1, 2026-12-25)
+ *  1.13.1: İngilizce kalmış TR açıklamadaki [[Volkodlak|us]] bağlantısı yeni metne taşınırken "us" sözcük ortasında aranıyordu
+ *          (kon[[Volkodlak|us]]unda). İngilizce değerden artık bağlantı taşınmaz, yalnız sözcük başında aranır, ek bağlantıya katılır;
+ *          sayfaya bu hatayla kaydedilmiş bağlantılar onarılır. EN "us/our" bağlantısı "biz" adılına konur (raporda denetlenir).
  *  1.13: Yöresel ürünler (EN: type = Local Specialty (Bölge), group = Local Specialties, invCategory = Materials) de onarılır:
  *        infobox değerleri (Mondstadt Yöresel Ürünleri, Yöresel Ürünler, Malzemeler), giriş cümlesi ve kaynak kalıpları (Found in …,
  *        [[Gardening]] with …), {{Material Navbox}}, Bahçıvanlık/Galeri/Açıklamalar başlıkları.
@@ -182,9 +185,24 @@ async function malzeme() {
   /* TR değer, bağlantıları atılınca oyundaki metinle aynıysa korunur; değilse TR'de elle konmuş bağlantılar yeni metne taşınır */
   function keep(tv, nv) {
     if (tv == null || !tv.trim()) return nv;
-    if (unl(tv) === unl(nv)) return tv;
+    /* sözcük ortasına düşmüş bağlantı (kon[[Volkodlak|us]]unda; 1.13.1 öncesinin hatası) çözülür */
+    var fx = tv.replace(/([\p{L}\p{N}])\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/gu, '$1$2');
+    if (fx !== tv) R.done.push('Sözcük ortasındaki hatalı bağlantı kaldırıldı');
+    else if (unl(tv) === unl(nv)) return tv;
+    if (isEng(fx)) return nv; /* İngilizce değerin bağlantı metinleri (us, him) Türkçe metinde aranmaz */
     var re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, m;
-    while ((m = re.exec(tv))) { var tg = m[1], dd = m[2] || m[1]; if (nv.indexOf('[[' + tg) >= 0) continue; var i = nv.indexOf(dd); if (i < 0 || inLink(nv, i)) continue; nv = nv.slice(0, i) + (dd === tg ? '[[' + tg + ']]' : '[[' + tg + '|' + dd + ']]') + nv.slice(i + dd.length); }
+    while ((m = re.exec(fx))) {
+      var tg = m[1], dd = m[2] || m[1], i = -1, sx = ''; if (nv.indexOf('[[' + tg) >= 0) continue;
+      while ((i = nv.indexOf(dd, i + 1)) >= 0) {
+        if ((i > 0 && /[\p{L}\p{N}]/u.test(nv.charAt(i - 1))) || inLink(nv, i)) continue;
+        sx = nv.slice(i + dd.length).match(/^\p{L}*/u)[0];
+        if (sx && dd.length < 4) continue; /* çok kısa ifade yalnız tam sözcükse */
+        break;
+      }
+      if (i < 0) continue;
+      var sh = dd + sx;
+      nv = nv.slice(0, i) + (sh === tg ? '[[' + tg + ']]' : '[[' + tg + '|' + sh + ']]') + nv.slice(i + sh.length);
+    }
     return nv;
   }
   /* EN metindeki bağlantıları Türkçe metne yerleştirir: hedefin ya da karşılığının geçtiği sözcük, ekiyle birlikte bağlanır */
@@ -196,6 +214,11 @@ async function malzeme() {
       if (s.indexOf('[[' + tg) >= 0) continue;
       var cands = [tg, tg.replace(/\s*\([^)]*\)$/, ''), SZL[d.toLowerCase()], tmn(d)].filter(Boolean), hit = null, low = lowTR(s);
       cands.some(function (c) { var lc = lowTR(c), i = -1; while ((i = low.indexOf(lc, i + 1)) >= 0) { if (i > 0 && /[\p{L}\p{N}]/u.test(s.charAt(i - 1))) continue; if (inLink(s, i)) continue; hit = { i: i, n: lc.length }; return true; } return false; });
+      /* 1.13.1: [[Volkodlak|us]] → "biz" adılının ilk geçtiği yer (bizimle, bize…) */
+      if (!hit && /^(us|our|ours)$/i.test(d)) {
+        var pr = /(^|[^\p{L}\p{N}])(biz(?:i|e|de|den|im|imle|ler\p{L}*)?)(?!\p{L})/giu, pm;
+        while ((pm = pr.exec(s))) { var pi = pm.index + pm[1].length; if (inLink(s, pi)) continue; hit = { i: pi, n: pm[2].length }; R.flags.push('Tahmini bağlantı: [[' + tg + '|' + pm[2] + ']] (EN: ' + d + ')' + (where ? ' — ' + where : '') + '; denetle.'); break; }
+      }
       if (!hit) { R.nolink.push({ tg: tg, d: d, w: where || '' }); continue; }
       var end = hit.i + hit.n + (s.slice(hit.i + hit.n).match(/^[\p{L}]*/u) || [''])[0].length, w = s.slice(hit.i, end);
       s = s.slice(0, hit.i) + (sameFirst(w, tg) ? '[[' + w + ']]' : '[[' + tg + '|' + w + ']]') + s.slice(end);
